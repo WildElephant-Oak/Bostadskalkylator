@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bostadskalkylator – Kostnad vs. Utgift</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono för formler -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            500: '#2563eb',
+                            600: '#1d4ed8',
+                            700: '#1e40af',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Anpassad styling för sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+            background: #1d4ed8;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+        }
+
+        /* Dölj pilar i number inputs för renare look */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Toppnavigation / Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Bostadskalkylatorn</h1>
+                    <p class="text-xs sm:text-sm text-slate-500">Skillnaden mellan faktisk <span class="font-semibold text-emerald-700">kostnad</span> och månatlig <span class="font-semibold text-blue-700">utgift</span></p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 self-start sm:self-auto">
+                <button id="resetBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Återställ standardvärden
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+        <!-- Huvudsektion: Reglage (vänster) & Jämförelse Kostnad vs Utgift (höger) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+            <!-- Vänster kolumn: Inmatningsparametrar (5 kolumner på desktop) -->
+            <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-6">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900">1. Grundparametrar</h2>
+                        <p class="text-xs text-slate-500">Justera förutsättningarna för bostadsköpet</p>
+                    </div>
+                    <span class="text-xs font-mono bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg">Inmatning</span>
+                </div>
+
+                <!-- Parameter: Bostadens pris -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label for="inputPrice" class="text-sm font-semibold text-slate-700">
+                            Bostadens pris
+                        </label>
+                        <div class="relative flex items-center">
+                            <input type="number" id="inputPrice" value="3500000" step="50000" min="2000000" max="5500000"
+                                class="w-32 sm:w-36 text-right font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <span class="absolute right-3 text-xs font-medium text-slate-400 pointer-events-none">kr</span>
+                        </div>
+                    </div>
+                    <input type="range" id="sliderPrice" min="2000000" max="5500000" step="50000" value="3500000" class="w-full">
+                    <div class="flex justify-between text-[11px] text-slate-400">
+                        <span>2 000 000 kr</span>
+                        <span>5 500 000 kr</span>
+                    </div>
+                </div>
+
+                <!-- Parameter: Kontantinsats i % -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label for="inputDownPaymentPct" class="text-sm font-semibold text-slate-700">
+                            Kontantinsats i %
+                        </label>
+                        <div class="relative flex items-center">
+                            <input type="number" id="inputDownPaymentPct" value="10" step="1" min="10" max="50"
+                                class="w-24 text-right font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 pr-7 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <span class="absolute right-3 text-xs font-medium text-slate-400 pointer-events-none">%</span>
+                        </div>
+                    </div>
+                    <input type="range" id="sliderDownPaymentPct" min="10" max="50" step="1" value="10" class="w-full">
+                    <div class="flex justify-between text-[11px] text-slate-400">
+                        <span>10 % (Lägsta nivå)</span>
+                        <span>30 % (1 % amort.)</span>
+                        <span>50 %</span>
+                    </div>
+
+                    <!-- Dynamisk notis om amorteringsgränsen vid 30 % insats -->
+                    <div id="downPaymentNotice" class="mt-2 p-3 rounded-xl text-xs leading-relaxed border transition-all">
+                        <!-- Fylls i via JS -->
+                    </div>
+                </div>
+
+                <!-- Parameter: Ränta i % -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label for="inputInterest" class="text-sm font-semibold text-slate-700">
+                            Ränta (årsränta)
+                        </label>
+                        <div class="relative flex items-center">
+                            <input type="number" id="inputInterest" value="3" step="0.1" min="1.5" max="6"
+                                class="w-24 text-right font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 pr-7 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <span class="absolute right-3 text-xs font-medium text-slate-400 pointer-events-none">%</span>
+                        </div>
+                    </div>
+                    <input type="range" id="sliderInterest" min="1.5" max="6" step="0.1" value="3" class="w-full">
+                    <div class="flex justify-between text-[11px] text-slate-400">
+                        <span>1,5 %</span>
+                        <span>3,8 %</span>
+                        <span>6,0 %</span>
+                    </div>
+                </div>
+
+                <!-- Parameter: Driftkostnad / Månadsavgift -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center gap-2">
+                        <label for="inputMonthlyFee" class="text-sm font-semibold text-slate-700">
+                            Driftkostnad / Månadsavgift
+                        </label>
+                        <div class="relative flex items-center shrink-0">
+                            <input type="number" id="inputMonthlyFee" value="5500" step="100" min="2000" max="8000"
+                                class="w-36 sm:w-40 text-right font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl pl-3 pr-16 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <span class="absolute right-3 text-xs font-medium text-slate-400 pointer-events-none">kr/mån</span>
+                        </div>
+                    </div>
+                    <input type="range" id="sliderMonthlyFee" min="2000" max="8000" step="100" value="5500" class="w-full">
+                    <div class="flex justify-between text-[11px] text-slate-400">
+                        <span>2 000 kr</span>
+                        <span>5 000 kr</span>
+                        <span>8 000 kr</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Höger kolumn: Resultat & Pedagogisk jämförelse (7 kolumner på desktop) -->
+            <section class="lg:col-span-7 space-y-6">
+
+                <!-- Nyckeltalskort: Lånebelopp & Kontantinsats -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="mb-1">
+                            <span class="text-xs font-medium text-slate-500">Kontantinsats</span>
+                        </div>
+                        <p id="kpiDownPayment" class="text-base sm:text-lg font-bold text-slate-900">350 000 kr</p>
+                        <p id="kpiDownPaymentSub" class="text-[11px] text-slate-400 mt-0.5">10 % av priset</p>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="mb-1">
+                            <span class="text-xs font-medium text-slate-500">Lånebelopp</span>
+                        </div>
+                        <p id="kpiLoanAmount" class="text-base sm:text-lg font-bold text-slate-900">3 150 000 kr</p>
+                        <p id="kpiLtvSub" class="text-[11px] text-slate-400 mt-0.5">90 % belåningsgrad</p>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="mb-1">
+                            <span class="text-xs font-medium text-slate-500">Ränta / mån (efter avdr.)</span>
+                        </div>
+                        <p id="kpiInterestAfterTax" class="text-base sm:text-lg font-bold text-emerald-700">5 513 kr</p>
+                        <p id="kpiInterestBeforeTax" class="text-[11px] text-slate-400 mt-0.5">Före avdrag: 7 875 kr</p>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="mb-1">
+                            <span class="text-xs font-medium text-slate-500">Amortering / mån</span>
+                        </div>
+                        <p id="kpiAmortization" class="text-base sm:text-lg font-bold text-indigo-700">5 250 kr</p>
+                        <p id="kpiAmortizationPct" class="text-[11px] text-slate-400 mt-0.5">2 % per år</p>
+                    </div>
+                </div>
+
+                <!-- Huvudjämförelse: TOTAL KOSTNAD vs TOTAL UTGIFT -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                    
+                    <!-- Kort 1: Total kostnad -->
+                    <div class="bg-white rounded-2xl border-2 border-emerald-500/30 shadow-sm p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden">
+                        <div>
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold mb-3">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                Faktisk boendekostnad
+                            </div>
+                            <h3 class="text-lg font-bold text-slate-900">Total kostnad / mån</h3>
+                            <p id="cardTotalCost" class="text-3xl sm:text-4xl font-extrabold text-emerald-600 tracking-tight my-2">
+                                11 013 kr
+                            </p>
+                            <p class="text-xs text-slate-500 leading-relaxed">
+                                Det som faktiskt <strong>minskar din förmögenhet</strong> varje månad (pengar som förbrukas).
+                            </p>
+                        </div>
+
+                        <div class="mt-5 pt-4 border-t border-slate-100 space-y-2 text-xs">
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-600 flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>
+                                    Ränta efter 30 % skatteavdrag
+                                </span>
+                                <span id="breakdownCostInterest" class="font-semibold text-slate-900">5 513 kr</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-600 flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-sm bg-amber-400"></span>
+                                    Driftkostnad / Månadsavgift
+                                </span>
+                                <span id="breakdownCostFee" class="font-semibold text-slate-900">5 500 kr</span>
+                            </div>
+                            <div class="flex justify-between items-center text-slate-400 italic pt-1">
+                                <span>Amortering räknas ej som kostnad</span>
+                                <span>0 kr</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kort 2: Total utgift -->
+                    <div class="bg-white rounded-2xl border-2 border-blue-500/30 shadow-sm p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden">
+                        <div>
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold mb-3">
+                                <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                                Utgift
+                            </div>
+                            <h3 class="text-lg font-bold text-slate-900">Total utgift / mån</h3>
+                            <p id="cardTotalExpense" class="text-3xl sm:text-4xl font-extrabold text-blue-600 tracking-tight my-2">
+                                18 625 kr
+                            </p>
+                            <p class="text-xs text-slate-500 leading-relaxed">
+                                Det faktiska beloppet som <strong>lämnar ditt bankkonto</strong> varje månad (före skatteåterbäring/jämkning).
+                            </p>
+                        </div>
+
+                        <div class="mt-5 pt-4 border-t border-slate-100 space-y-2 text-xs">
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-600 flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-sm bg-blue-500"></span>
+                                    Ränta före skatteavdrag
+                                </span>
+                                <span id="breakdownExpenseInterest" class="font-semibold text-slate-900">7 875 kr</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-600 flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-sm bg-indigo-500"></span>
+                                    Amortering (sparande)
+                                </span>
+                                <span id="breakdownExpenseAmort" class="font-semibold text-slate-900">5 250 kr</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-600 flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-sm bg-amber-400"></span>
+                                    Driftkostnad / Månadsavgift
+                                </span>
+                                <span id="breakdownExpenseFee" class="font-semibold text-slate-900">5 500 kr</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visuell stapeljämförelse & Pedagogisk förklaring -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Visuell jämförelse: Varför skiljer det <span id="diffAmountHeadline" class="text-blue-600">7 613 kr/mån</span>?</h3>
+                            <p class="text-xs text-slate-500">Jämförelse av kassaflöde (utgift) mot faktisk förmögenhetsminskning (kostnad)</p>
+                        </div>
+                    </div>
+
+                    <!-- Horisontella staplar -->
+                    <div class="space-y-4">
+                        <!-- Stapel 1: Total utgift -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs font-semibold">
+                                <span class="text-slate-700">Total utgift – Pengar ut från kontot</span>
+                                <span id="barExpenseTotalLabel" class="text-blue-700">18 625 kr/mån</span>
+                            </div>
+                            <div class="w-full h-7 bg-slate-100 rounded-xl overflow-hidden flex p-0.5 gap-0.5">
+                                <div id="barExpInterest" class="bg-blue-500 h-full rounded-l-lg transition-all duration-300 flex items-center justify-center text-[10px] font-bold text-white overflow-hidden" style="width: 42%;" title="Ränta före avdrag">Ränta</div>
+                                <div id="barExpAmort" class="bg-indigo-500 h-full transition-all duration-300 flex items-center justify-center text-[10px] font-bold text-white overflow-hidden" style="width: 28%;" title="Amortering">Amort.</div>
+                                <div id="barExpFee" class="bg-amber-400 h-full rounded-r-lg transition-all duration-300 flex items-center justify-center text-[10px] font-bold text-slate-900 overflow-hidden" style="width: 30%;" title="Avgift/Drift">Avgift</div>
+                            </div>
+                        </div>
+
+                        <!-- Stapel 2: Total kostnad (skalad relativt till Total utgift) -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs font-semibold">
+                                <span class="text-slate-700">Total kostnad – Faktisk kostnad</span>
+                                <span id="barCostTotalLabel" class="text-emerald-700">11 013 kr/mån</span>
+                            </div>
+                            <div class="w-full h-7 bg-slate-100 rounded-xl overflow-hidden flex p-0.5 gap-0.5">
+                                <div id="barCostInterest" class="bg-emerald-500 h-full rounded-l-lg transition-all duration-300 flex items-center justify-center text-[10px] font-bold text-white overflow-hidden" style="width: 30%;" title="Ränta efter 30% avdrag">Ränta (netto)</div>
+                                <div id="barCostFee" class="bg-amber-400 h-full rounded-r-lg transition-all duration-300 flex items-center justify-center text-[10px] font-bold text-slate-900 overflow-hidden" style="width: 30%;" title="Avgift/Drift">Avgift</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Förklaringsboxar om skillnaden -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                        <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3.5">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <div class="flex items-center gap-2 text-indigo-900 font-semibold text-xs">
+                                    <span class="w-5 h-5 shrink-0 rounded-md bg-indigo-600 text-white flex items-center justify-center font-bold text-[11px]">1</span>
+                                    <span>Amortering är ett sparande</span>
+                                </div>
+                                <span id="explainAmortValue" class="shrink-0 font-mono text-xs font-semibold text-indigo-800 bg-indigo-100/80 px-2 py-0.5 rounded-md">5 250 kr</span>
+                            </div>
+                            <p class="text-xs text-indigo-950/80 leading-relaxed">
+                                När du amorterar betalar du av på ditt eget lån. Skulden minskar och din nettoförmögenhet i bostaden ökar lika mycket. Därför är amortering en <strong>utgift</strong>, men inte en <strong>kostnad</strong>.
+                            </p>
+                        </div>
+
+                        <div class="bg-emerald-50/70 border border-emerald-100 rounded-xl p-3.5">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <div class="flex items-center gap-2 text-emerald-900 font-semibold text-xs">
+                                    <span class="w-5 h-5 shrink-0 rounded-md bg-emerald-600 text-white flex items-center justify-center font-bold text-[11px]">2</span>
+                                    <span>Ränteavdrag på 30 %</span>
+                                </div>
+                                <span id="explainTaxBackValue" class="shrink-0 font-mono text-xs font-semibold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-md">2 363 kr</span>
+                            </div>
+                            <p class="text-xs text-emerald-950/80 leading-relaxed">
+                                Du betalar full ränta till banken, men får tillbaka 30 % via skatten (ränta × 0,7) upp till 100 000 kr/år i ränteutgifter. Din faktiska räntekostnad är därför lägre än utgiften.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Spara aktuell uppsättning till jämförelsetabellen -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <div class="flex-1">
+                        <label for="scenarioNameInput" class="block text-xs font-semibold text-slate-700 mb-1">Spara nuvarande kalkyl till jämförelsetabellen</label>
+                        <input type="text" id="scenarioNameInput" placeholder="T.ex. 3:a på Möllevången eller 15 % insats..."
+                            class="w-full text-sm text-slate-900 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <button id="saveScenarioBtn" type="button" class="sm:self-end inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl shadow-sm transition cursor-pointer shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                        Spara uppsättning
+                    </button>
+                </div>
+
+            </section>
+        </div>
+
+        <!-- Jämförelsetabell för sparade uppsättningar -->
+        <section id="comparisonSection" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900">Jämförelsetabell – Sparade uppsättningar</h2>
+                        <span id="savedCountBadge" class="text-xs font-semibold bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full">0 st</span>
+                        <span id="syncModeBadge" class="text-xs font-semibold bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full">Delad lista (Google Sheets)</span>
+                    </div>
+                    <p id="syncDescriptionText" class="text-xs text-slate-500 mt-0.5">Synkad med det gemensamma kalkylarket. Alla besökare ser och bidrar till samma jämförelsetabell.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                    <button id="refreshCloudBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        Uppdatera lista
+                    </button>
+                    <button id="clearAllSavedBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        Rensa alla
+                    </button>
+                </div>
+            </div>
+
+            <!-- Statusrad för synkronisering -->
+            <div id="syncStatusBar" class="hidden px-5 sm:px-6 py-2.5 text-xs font-medium border-b"></div>
+
+            <!-- Tomt läge -->
+            <div id="emptyComparisonState" class="p-8 sm:p-10 text-center">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                </div>
+                <p class="text-sm font-semibold text-slate-700">Inga sparade uppsättningar ännu</p>
+                <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Ställ in önskade parametrar ovan och klicka på <strong>Spara uppsättning</strong> för att jämföra olika bostäder, räntelägen eller kontantinsatser sida vid sida.</p>
+            </div>
+
+            <!-- Tabell -->
+            <div id="comparisonTableWrapper" class="hidden overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead>
+                        <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+                            <th class="py-3.5 px-4">Benämning</th>
+                            <th class="py-3.5 px-3 text-right">Bostadspris</th>
+                            <th class="py-3.5 px-3 text-right">Insats</th>
+                            <th class="py-3.5 px-3 text-right">Lån</th>
+                            <th class="py-3.5 px-3 text-right">Ränta</th>
+                            <th class="py-3.5 px-3 text-right">Avgift/Drift</th>
+                            <th class="py-3.5 px-3 text-right">Amortering</th>
+                            <th class="py-3.5 px-3 text-right text-emerald-700">Total kostnad</th>
+                            <th class="py-3.5 px-3 text-right text-blue-700">Total utgift</th>
+                            <th class="py-3.5 px-4 text-right">Åtgärd</th>
+                        </tr>
+                    </thead>
+                    <tbody id="comparisonTableBody" class="divide-y divide-slate-100">
+                        <!-- Fylls i via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-400">
+        Interaktiv boendekalkylator. Bolånetaket i Sverige är 90 % (minst 10 % kontantinsats) med 2 % amortering över 70 % belåningsgrad och 1 % amortering mellan 50 % och 70 %.
+    </footer>
+
+    <script>
+        // Standardvärden
+        const DEFAULTS = {
+            price: 3500000,
+            downPaymentPct: 10,
+            interestPct: 3,
+            monthlyFee: 5500
+        };
+
+        // Hårdkodad Google Apps Script Webbapp-URL för delad lagring
+        const SHEETS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzzphPJcaxW71bTn21CR9ppwT8gLigNu2kBcCL5H5csSJu0gzsVy_gHO6o4As8Jj9IF/exec';
+
+        // Aktuellt tillstånd
+        let state = { ...DEFAULTS };
+        let savedScenarios = [];
+        let isSyncing = false;
+
+        // Hämta DOM-element
+        const el = {
+            // Inmatning
+            inputPrice: document.getElementById('inputPrice'),
+            sliderPrice: document.getElementById('sliderPrice'),
+            inputDownPaymentPct: document.getElementById('inputDownPaymentPct'),
+            sliderDownPaymentPct: document.getElementById('sliderDownPaymentPct'),
+            downPaymentNotice: document.getElementById('downPaymentNotice'),
+            inputInterest: document.getElementById('inputInterest'),
+            sliderInterest: document.getElementById('sliderInterest'),
+            inputMonthlyFee: document.getElementById('inputMonthlyFee'),
+            sliderMonthlyFee: document.getElementById('sliderMonthlyFee'),
+            resetBtn: document.getElementById('resetBtn'),
+
+            // KPI-kort
+            kpiDownPayment: document.getElementById('kpiDownPayment'),
+            kpiDownPaymentSub: document.getElementById('kpiDownPaymentSub'),
+            kpiLoanAmount: document.getElementById('kpiLoanAmount'),
+            kpiLtvSub: document.getElementById('kpiLtvSub'),
+            kpiInterestAfterTax: document.getElementById('kpiInterestAfterTax'),
+            kpiInterestBeforeTax: document.getElementById('kpiInterestBeforeTax'),
+            kpiAmortization: document.getElementById('kpiAmortization'),
+            kpiAmortizationPct: document.getElementById('kpiAmortizationPct'),
+
+            // Kostnad vs Utgift
+            cardTotalCost: document.getElementById('cardTotalCost'),
+            breakdownCostInterest: document.getElementById('breakdownCostInterest'),
+            breakdownCostFee: document.getElementById('breakdownCostFee'),
+            cardTotalExpense: document.getElementById('cardTotalExpense'),
+            breakdownExpenseInterest: document.getElementById('breakdownExpenseInterest'),
+            breakdownExpenseAmort: document.getElementById('breakdownExpenseAmort'),
+            breakdownExpenseFee: document.getElementById('breakdownExpenseFee'),
+
+            // Staplar & förklaring
+            diffAmountHeadline: document.getElementById('diffAmountHeadline'),
+            barExpenseTotalLabel: document.getElementById('barExpenseTotalLabel'),
+            barExpInterest: document.getElementById('barExpInterest'),
+            barExpAmort: document.getElementById('barExpAmort'),
+            barExpFee: document.getElementById('barExpFee'),
+            barCostTotalLabel: document.getElementById('barCostTotalLabel'),
+            barCostInterest: document.getElementById('barCostInterest'),
+            barCostFee: document.getElementById('barCostFee'),
+            explainAmortValue: document.getElementById('explainAmortValue'),
+            explainTaxBackValue: document.getElementById('explainTaxBackValue'),
+
+            // Spara & Jämförelsetabell
+            scenarioNameInput: document.getElementById('scenarioNameInput'),
+            saveScenarioBtn: document.getElementById('saveScenarioBtn'),
+            savedCountBadge: document.getElementById('savedCountBadge'),
+            refreshCloudBtn: document.getElementById('refreshCloudBtn'),
+            syncStatusBar: document.getElementById('syncStatusBar'),
+            clearAllSavedBtn: document.getElementById('clearAllSavedBtn'),
+            emptyComparisonState: document.getElementById('emptyComparisonState'),
+            comparisonTableWrapper: document.getElementById('comparisonTableWrapper'),
+            comparisonTableBody: document.getElementById('comparisonTableBody')
+        };
+
+        // Formatera tal till svenska kronor
+        function formatSEK(value) {
+            return Math.round(value).toLocaleString('sv-SE') + ' kr';
+        }
+
+        // Beräkna samtliga nyckeltal för bostadsköpet
+        function calculateHousing() {
+            const price = Number(state.price);
+            const downPaymentPct = Number(state.downPaymentPct);
+            const interestPct = Number(state.interestPct);
+            const monthlyFee = Number(state.monthlyFee);
+
+            // Kontantinsats & Lånebelopp
+            const downPayment = price * downPaymentPct / 100;
+            const loanAmount = price - downPayment;
+            const ltvPct = price > 0 ? (loanAmount / price) * 100 : 0;
+
+            // Årsränta & Månadsränta (före och efter 30 % ränteavdrag)
+            const annualInterest = loanAmount * interestPct * 0.01;
+            const monthlyInterestBeforeTax = annualInterest / 12;
+            const monthlyInterestAfterTax = monthlyInterestBeforeTax * 0.7;
+
+            // Amortering: 0 % under 50 % belåningsgrad, 1 % vid >= 30 % insats (<= 70 % belåning), 2 % över 70 % belåning
+            let amortRate = 0;
+            if (loanAmount / price >= 0.5) {
+                amortRate = downPaymentPct >= 30 ? 0.01 : 0.02;
+            }
+            const annualAmort = loanAmount * amortRate;
+            const monthlyAmort = annualAmort / 12;
+
+            // Total kostnad (ränta efter avdrag + månadsavgift/drift)
+            const totalCost = monthlyInterestAfterTax + monthlyFee;
+
+            // Total utgift (ränta före avdrag + amortering + månadsavgift/drift)
+            const totalExpense = monthlyInterestBeforeTax + monthlyAmort + monthlyFee;
+
+            return {
+                price,
+                downPaymentPct,
+                downPayment,
+                loanAmount,
+                ltvPct,
+                interestPct,
+                monthlyFee,
+                monthlyInterestBeforeTax,
+                monthlyInterestAfterTax,
+                amortRate,
+                monthlyAmort,
+                totalCost,
+                totalExpense
+            };
+        }
+
+        // Uppdatera hela gränssnittet
+        function updateUI() {
+            const c = calculateHousing();
+
+            // Dynamisk notis om amorteringsgräns
+            if (c.amortRate === 0) {
+                el.downPaymentNotice.className = 'mt-2 p-3 rounded-xl text-xs leading-relaxed border bg-emerald-50 border-emerald-200 text-emerald-900';
+                el.downPaymentNotice.innerHTML = '<strong>0 % amorteringskrav:</strong> Med ' + c.downPaymentPct + ' % i insats är belåningsgraden ' + Math.round(c.ltvPct) + ' % (under 50 %), vilket innebär inget lagstadgat amorteringskrav.';
+            } else if (c.downPaymentPct >= 30) {
+                el.downPaymentNotice.className = 'mt-2 p-3 rounded-xl text-xs leading-relaxed border bg-blue-50 border-blue-200 text-blue-900';
+                el.downPaymentNotice.innerHTML = '<strong>1 % amortering/år:</strong> Med minst 30 % kontantinsats (belåningsgrad ' + Math.round(c.ltvPct) + ' %) halveras amorteringskravet från 2 % till 1 %.';
+            } else {
+                el.downPaymentNotice.className = 'mt-2 p-3 rounded-xl text-xs leading-relaxed border bg-amber-50 border-amber-200 text-amber-900';
+                el.downPaymentNotice.innerHTML = '<strong>2 % amortering/år:</strong> Vid belåningsgrad över 70 % (' + Math.round(c.ltvPct) + ' %) är amorteringskravet 2 % per år. Vid 30 % kontantinsats sjunker det till 1 %.';
+            }
+
+            // KPI-kort
+            el.kpiDownPayment.textContent = formatSEK(c.downPayment);
+            el.kpiDownPaymentSub.textContent = c.downPaymentPct + ' % av priset';
+            el.kpiLoanAmount.textContent = formatSEK(c.loanAmount);
+            el.kpiLtvSub.textContent = Math.round(c.ltvPct) + ' % belåningsgrad';
+            el.kpiInterestAfterTax.textContent = formatSEK(c.monthlyInterestAfterTax);
+            el.kpiInterestBeforeTax.textContent = 'Före avdrag: ' + formatSEK(c.monthlyInterestBeforeTax);
+            el.kpiAmortization.textContent = formatSEK(c.monthlyAmort);
+            el.kpiAmortizationPct.textContent = Math.round(c.amortRate * 100) + ' % per år';
+
+            // Kostnad vs Utgift-kort
+            el.cardTotalCost.textContent = formatSEK(c.totalCost);
+            el.breakdownCostInterest.textContent = formatSEK(c.monthlyInterestAfterTax);
+            el.breakdownCostFee.textContent = formatSEK(c.monthlyFee);
+
+            el.cardTotalExpense.textContent = formatSEK(c.totalExpense);
+            el.breakdownExpenseInterest.textContent = formatSEK(c.monthlyInterestBeforeTax);
+            el.breakdownExpenseAmort.textContent = formatSEK(c.monthlyAmort);
+            el.breakdownExpenseFee.textContent = formatSEK(c.monthlyFee);
+
+            // Stapeldiagram & skillnad
+            const diff = c.totalExpense - c.totalCost;
+            el.diffAmountHeadline.textContent = formatSEK(diff) + '/mån';
+            el.barExpenseTotalLabel.textContent = formatSEK(c.totalExpense) + '/mån';
+            el.barCostTotalLabel.textContent = formatSEK(c.totalCost) + '/mån';
+
+            const maxBar = Math.max(c.totalExpense, 1);
+            const expIntPct = (c.monthlyInterestBeforeTax / maxBar) * 100;
+            const expAmortPct = (c.monthlyAmort / maxBar) * 100;
+            const expFeePct = (c.monthlyFee / maxBar) * 100;
+
+            el.barExpInterest.style.width = expIntPct.toFixed(1) + '%';
+            el.barExpInterest.textContent = expIntPct > 14 ? 'Ränta' : '';
+
+            el.barExpAmort.style.width = expAmortPct.toFixed(1) + '%';
+            el.barExpAmort.textContent = expAmortPct > 14 ? 'Amort.' : '';
+
+            el.barExpFee.style.width = expFeePct.toFixed(1) + '%';
+            el.barExpFee.textContent = expFeePct > 14 ? 'Avgift' : '';
+
+            const costIntPct = (c.monthlyInterestAfterTax / maxBar) * 100;
+            const costFeePct = (c.monthlyFee / maxBar) * 100;
+
+            el.barCostInterest.style.width = costIntPct.toFixed(1) + '%';
+            el.barCostInterest.textContent = costIntPct > 16 ? 'Ränta (netto)' : '';
+
+            el.barCostFee.style.width = costFeePct.toFixed(1) + '%';
+            el.barCostFee.textContent = costFeePct > 14 ? 'Avgift' : '';
+
+            // Förklaringsboxar
+            const taxBack = c.monthlyInterestBeforeTax - c.monthlyInterestAfterTax;
+            el.explainAmortValue.textContent = formatSEK(c.monthlyAmort);
+            el.explainTaxBackValue.textContent = formatSEK(taxBack);
+        }
+
+        // Synka slider och sifferfält
+        function bindInputPair(inputEl, sliderEl, key, min, max) {
+            sliderEl.addEventListener('input', () => {
+                const val = Number(sliderEl.value);
+                state[key] = val;
+                inputEl.value = val;
+                updateUI();
+            });
+
+            inputEl.addEventListener('input', () => {
+                const raw = Number(inputEl.value);
+                if (!Number.isNaN(raw)) {
+                    const clamped = Math.min(Math.max(raw, min), max);
+                    state[key] = clamped;
+                    sliderEl.value = clamped;
+                    updateUI();
+                }
+            });
+
+            inputEl.addEventListener('blur', () => {
+                const raw = Number(inputEl.value);
+                const valid = Number.isNaN(raw) ? DEFAULTS[key] : Math.min(Math.max(raw, min), max);
+                state[key] = valid;
+                inputEl.value = valid;
+                sliderEl.value = valid;
+                updateUI();
+            });
+        }
+
+        bindInputPair(el.inputPrice, el.sliderPrice, 'price', 2000000, 5500000);
+        bindInputPair(el.inputDownPaymentPct, el.sliderDownPaymentPct, 'downPaymentPct', 10, 50);
+        bindInputPair(el.inputInterest, el.sliderInterest, 'interestPct', 1.5, 6);
+        bindInputPair(el.inputMonthlyFee, el.sliderMonthlyFee, 'monthlyFee', 2000, 8000);
+
+        // Applicera sparade eller återställda värden i formuläret
+        function applyStateValues(values) {
+            state = {
+                price: Number(values.price ?? DEFAULTS.price),
+                downPaymentPct: Number(values.downPaymentPct ?? DEFAULTS.downPaymentPct),
+                interestPct: Number(values.interestPct ?? DEFAULTS.interestPct),
+                monthlyFee: Number(values.monthlyFee ?? DEFAULTS.monthlyFee)
+            };
+            el.inputPrice.value = state.price;
+            el.sliderPrice.value = state.price;
+            el.inputDownPaymentPct.value = state.downPaymentPct;
+            el.sliderDownPaymentPct.value = state.downPaymentPct;
+            el.inputInterest.value = state.interestPct;
+            el.sliderInterest.value = state.interestPct;
+            el.inputMonthlyFee.value = state.monthlyFee;
+            el.sliderMonthlyFee.value = state.monthlyFee;
+            updateUI();
+        }
+
+        el.resetBtn.addEventListener('click', () => {
+            applyStateValues(DEFAULTS);
+        });
+
+        // Visa tillfälligt statusmeddelande vid synkronisering
+        function showSyncStatus(message, type = 'info') {
+            el.syncStatusBar.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'bg-rose-50', 'text-rose-800', 'border-rose-200', 'bg-blue-50', 'text-blue-800', 'border-blue-200');
+            if (type === 'success') {
+                el.syncStatusBar.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+            } else if (type === 'error') {
+                el.syncStatusBar.classList.add('bg-rose-50', 'text-rose-800', 'border-rose-200');
+            } else {
+                el.syncStatusBar.classList.add('bg-blue-50', 'text-blue-800', 'border-blue-200');
+            }
+            el.syncStatusBar.textContent = message;
+        }
+
+        function hideSyncStatus() {
+            el.syncStatusBar.classList.add('hidden');
+        }
+
+        // Hämta rader från Google Sheets via Apps Script
+        async function fetchFromGoogleSheets(silent = false) {
+            if (isSyncing) return;
+            isSyncing = true;
+            if (!silent) {
+                showSyncStatus('Hämtar uppdaterad lista från kalkylarket...', 'info');
+            }
+            try {
+                const response = await fetch(SHEETS_WEBAPP_URL, { method: 'GET' });
+                if (!response.ok) throw new Error('HTTP-fel: ' + response.status);
+                const data = await response.json();
+                if (data && data.status === 'ok' && Array.isArray(data.items)) {
+                    savedScenarios = data.items;
+                    renderComparisonTable();
+                    if (!silent) {
+                        showSyncStatus(`Listan uppdaterad (${savedScenarios.length} sparade uppsättningar).`, 'success');
+                        setTimeout(hideSyncStatus, 3000);
+                    }
+                } else {
+                    throw new Error('Oväntat svar från kalkylarket.');
+                }
+            } catch (err) {
+                showSyncStatus('Kunde inte hämta data från Google Kalkylark just nu. Försök igen om en stund.', 'error');
+            } finally {
+                isSyncing = false;
+            }
+        }
+
+        // Skicka ändring (add / delete / clear) till Google Sheets
+        async function postToGoogleSheets(payload) {
+            try {
+                const response = await fetch(SHEETS_WEBAPP_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) throw new Error('HTTP-fel: ' + response.status);
+                const data = await response.json();
+                return data && data.status === 'ok';
+            } catch (err) {
+                showSyncStatus('Kunde inte spara ändringen till Google Kalkylark.', 'error');
+                return false;
+            }
+        }
+
+        // Skydda text mot HTML-injektion i tabellen
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Rendera jämförelsetabellen
+        function renderComparisonTable() {
+            el.savedCountBadge.textContent = `${savedScenarios.length} st`;
+
+            if (savedScenarios.length === 0) {
+                el.emptyComparisonState.classList.remove('hidden');
+                el.comparisonTableWrapper.classList.add('hidden');
+                el.clearAllSavedBtn.classList.add('hidden');
+                el.comparisonTableBody.innerHTML = '';
+                return;
+            }
+
+            el.emptyComparisonState.classList.add('hidden');
+            el.comparisonTableWrapper.classList.remove('hidden');
+            el.clearAllSavedBtn.classList.remove('hidden');
+
+            el.comparisonTableBody.innerHTML = savedScenarios.map((item) => `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-3.5 px-4 font-semibold text-slate-900">${escapeHTML(item.name)}</td>
+                    <td class="py-3.5 px-3 text-right text-slate-700 whitespace-nowrap">${formatSEK(item.price)}</td>
+                    <td class="py-3.5 px-3 text-right text-slate-700 whitespace-nowrap">${item.downPaymentPct} % (${formatSEK(item.downPayment)})</td>
+                    <td class="py-3.5 px-3 text-right text-slate-700 whitespace-nowrap">${formatSEK(item.loanAmount)}</td>
+                    <td class="py-3.5 px-3 text-right text-slate-700 whitespace-nowrap">${Number(item.interestPct).toLocaleString('sv-SE')} %</td>
+                    <td class="py-3.5 px-3 text-right text-slate-700 whitespace-nowrap">${formatSEK(item.monthlyFee)}</td>
+                    <td class="py-3.5 px-3 text-right text-indigo-700 font-medium whitespace-nowrap">${formatSEK(item.monthlyAmort)}</td>
+                    <td class="py-3.5 px-3 text-right font-bold text-emerald-700 whitespace-nowrap">${formatSEK(item.totalCost)}</td>
+                    <td class="py-3.5 px-3 text-right font-bold text-blue-700 whitespace-nowrap">${formatSEK(item.totalExpense)}</td>
+                    <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1.5">
+                            <button type="button" data-action="load" data-id="${escapeHTML(item.id)}" class="px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition cursor-pointer">
+                                Ladda
+                            </button>
+                            <button type="button" data-action="delete" data-id="${escapeHTML(item.id)}" class="px-2 py-1 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg transition cursor-pointer" title="Ta bort">
+                                Ta bort
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Spara nuvarande uppsättning
+        async function handleSaveScenario() {
+            const calc = calculateHousing();
+            const customName = el.scenarioNameInput.value.trim();
+            const autoName = `${(calc.price / 1000000).toLocaleString('sv-SE', { maximumFractionDigits: 2 })} mkr • ${calc.downPaymentPct}% insats • ${calc.interestPct}% ränta`;
+
+            const newItem = {
+                id: String(Date.now()),
+                name: customName || autoName,
+                price: calc.price,
+                downPaymentPct: calc.downPaymentPct,
+                downPayment: Math.round(calc.downPayment),
+                loanAmount: Math.round(calc.loanAmount),
+                interestPct: calc.interestPct,
+                monthlyFee: calc.monthlyFee,
+                amortRate: calc.amortRate,
+                monthlyAmort: Math.round(calc.monthlyAmort),
+                totalCost: Math.round(calc.totalCost),
+                totalExpense: Math.round(calc.totalExpense)
+            };
+
+            el.scenarioNameInput.value = '';
+
+            const originalText = el.saveScenarioBtn.innerHTML;
+            el.saveScenarioBtn.disabled = true;
+            el.saveScenarioBtn.textContent = 'Sparar...';
+            savedScenarios.push(newItem);
+            renderComparisonTable();
+
+            const ok = await postToGoogleSheets({ action: 'add', item: newItem });
+            el.saveScenarioBtn.disabled = false;
+            el.saveScenarioBtn.innerHTML = originalText;
+
+            if (ok) {
+                hideSyncStatus();
+                await fetchFromGoogleSheets(true);
+            }
+        }
+
+        // Händelselyssnare för knappar och tabellåtgärder
+        el.saveScenarioBtn.addEventListener('click', handleSaveScenario);
+        el.scenarioNameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleSaveScenario();
+            }
+        });
+
+        el.refreshCloudBtn.addEventListener('click', () => {
+            fetchFromGoogleSheets(false);
+        });
+
+        el.comparisonTableBody.addEventListener('click', async (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = btn.dataset.id;
+
+            if (action === 'load') {
+                const found = savedScenarios.find((item) => String(item.id) === String(id));
+                if (found) {
+                    applyStateValues(found);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            } else if (action === 'delete') {
+                savedScenarios = savedScenarios.filter((item) => String(item.id) !== String(id));
+                renderComparisonTable();
+                await postToGoogleSheets({ action: 'delete', id });
+            }
+        });
+
+        el.clearAllSavedBtn.addEventListener('click', async () => {
+            savedScenarios = [];
+            renderComparisonTable();
+            await postToGoogleSheets({ action: 'clear' });
+        });
+
+        // Initiera sidan vid laddning
+        function initApp() {
+            updateUI();
+            fetchFromGoogleSheets(true);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    </script>
+</body>
+</html>
